@@ -17,6 +17,19 @@
       "author": {
         "name": "Shane Thacker"
       }
+    },
+    {
+      "name": "sst-jira",
+      "description": "Read-only Jira Data Center tools: projects, JQL search, issues, comments, fields, attachments.",
+      "source": {
+        "source": "github",
+        "repo": "shanethacker/sst-jira-mcp",
+        "ref": "main"
+      },
+      "category": "productivity",
+      "author": {
+        "name": "Shane Thacker"
+      }
     }
   ]
 }
