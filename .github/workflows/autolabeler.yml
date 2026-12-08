@@ -1,0 +1,18 @@
+name: Auto Label
+
+on:
+  pull_request:
+    # Autolabeler handles these event types.
+    types: [opened, reopened, synchronize, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  auto_label:
+    permissions:
+      pull-requests: write
+    runs-on: ubuntu-latest
+    steps:
+      # Applies labels from the autolabeler rules in .github/release-drafter.yml.
+      - uses: release-drafter/release-drafter/autolabeler@v7
