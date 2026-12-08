@@ -24,7 +24,7 @@ Analyze Dependabot PRs and produce an evidence-based recommendation report. Do N
 
 ```bash
 # All open dependabot PRs (default)
-gh pr list --author "app/dependabot" --state open --json number,title,headBranch,labels,createdAt,url
+gh pr list --author "app/dependabot" --state open --json number,title,headRefName,labels,createdAt,url
 
 # Or fetch specific PRs
 gh pr view <number> --json number,title,headRefName,labels,createdAt,url,body,statusCheckRollup
