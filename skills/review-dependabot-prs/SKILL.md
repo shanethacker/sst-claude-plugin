@@ -27,21 +27,23 @@ Analyze Dependabot PRs and produce an evidence-based recommendation report. Do N
 gh pr list --author "app/dependabot" --state open --json number,title,headRefName,labels,createdAt,url
 
 # Or fetch specific PRs
-gh pr view <number> --json number,title,headRefName,labels,createdAt,url,body,statusCheckRollup
+gh pr view <number> --json number,title,headRefName,labels,createdAt,url,body,statusCheckRollup,author
 ```
 
 If no open Dependabot PRs exist, report that and stop.
 
+A PR is **grouped** when it updates more than one package. Dependabot titles these `Bump the <group> group ... with <N> updates`.
+
 ### Phase 2 — Parallel research (use subagents)
 
-Launch one **Agent subagent per PR** (all in parallel). Each subagent receives the full context below and investigates a single PR.
+Launch one **Agent subagent per PR** (all in parallel). Each subagent receives the full context below and investigates a single PR. For a grouped PR, also pass the absolute path of `references/grouped-prs.md` and tell the subagent to follow it alongside these instructions.
 
 #### Per-PR subagent instructions
 
 For each PR, the subagent must gather and return ALL of the following:
 
 **A. PR & diff details**
-- `gh pr view <number> --json body,files,commits,statusCheckRollup`
+- `gh pr view <number> --json body,files,commits,statusCheckRollup,author,headRefOid`
 - `gh pr diff <number>` — read the actual diff to see what changed
 - Identify: package name, old version, new version, ecosystem and directory
 
@@ -55,23 +57,49 @@ For each PR, the subagent must gather and return ALL of the following:
 - If any checks are still running, say so — do not speculate on outcome
 - If checks failed, fetch failure logs: `gh run view <run-id> --log-failed` and summarize
 
-**D. Dependency research** (use Context7 MCP and/or WebSearch for current info)
+**D. Local checks in a temp copy** (PRs authored by `app/dependabot` only)
+
+CI is the first source of evidence. Run a local check only where CI gives no answer:
+- **Resolve**: CI never completed dependency resolution, or the PR is grouped and resolution failed (the grouped-PR reference adds the hold-back search).
+- **Lint**: the PR bumps a linter or formatter that CI runs, and CI's lint step never ran.
+
+If neither applies, skip this section and say so in the report. Otherwise:
+
+1. Record the user's checkout state: `git status --short` and `git branch --show-current`.
+2. Clone the PR head into a temp directory:
+   ```bash
+   tmp="$(mktemp -d "${TMPDIR:-/tmp}/review-dependabot.XXXXXX")"
+   gh repo clone <owner>/<repo> "$tmp/repo" -- --depth 1 --branch <headRefName>
+   git -C "$tmp/repo" rev-parse HEAD   # must equal the PR's headRefOid
+   ```
+   Every command from here runs with `$tmp/repo` as its working directory. Install each missing tool with a command that names its destination under `$tmp`, and run it by its full path there:
+   ```bash
+   python3 -m venv "$tmp/venv-<tool>-<version>"
+   "$tmp/venv-<tool>-<version>/bin/python" -m pip install "<tool>==<version>"
+   "$tmp/venv-<tool>-<version>/bin/<tool>" --version
+   ```
+   For other ecosystems, name the destination the same way (for example `npm install --prefix "$tmp/node-<tool>" <tool>@<version>`). If a tool cannot be installed under `$tmp`, record that check as skipped.
+3. **Resolve**: find the project's lock command (task runner, Makefile, CI config) and run it. Record the command, its exit code, and each conflict it reports.
+4. **Lint**: run the project's lint command in check-only mode (drop autofix flags such as `--fix`), once with the PR's version of the tool and once with the base branch's version, on the same tree. Errors only the new version reports are caused by the bump.
+5. Done when every check above has a recorded command and result, every tool you installed runs from a path under `$tmp`, and the user's checkout matches step 1. Report the temp directory path.
+
+**E. Dependency research** (use Context7 MCP and/or WebSearch for current info)
 - Search for the package's changelog / release notes between old and new version
 - Identify: bug fixes, new features, deprecations, **breaking changes**
 - Check for CVEs or security advisories fixed in this range
 - Check if the new version is the latest stable release or a pre-release
 - Note any runtime or framework compatibility requirements
 
-**E. Cross-dependency compatibility**
+**F. Cross-dependency compatibility**
 - Read the project's dependency manifest to find other packages that interact with this one
 - Flag any version constraints that might conflict
 - Check if other pinned packages have known incompatibilities with the new version
 
-**F. Codebase impact scan**
+**G. Codebase impact scan**
 - Search the codebase for imports of the package and usage of any APIs marked as changed/deprecated in the changelog
 - If breaking changes exist, estimate the scope of code changes needed (files, lines, complexity)
 
-**G. Confidence and evidence**
+**H. Confidence and evidence**
 - Label each statement as one of: **Confirmed** (verified from docs/changelog), **Likely** (strong indirect evidence), or **Speculative** (reasonable inference, not verified)
 
 ### Phase 3 — Cross-PR compatibility analysis
@@ -84,7 +112,7 @@ After all subagents return, analyze **interactions between PRs**:
 
 ### Phase 4 — Generate report
 
-Produce a single structured report. Use this format for each PR:
+Produce a single structured report. Use this format for each single-package PR; a grouped PR uses the format in `references/grouped-prs.md`:
 
 ```
 ## PR #<number>: <title>
@@ -92,10 +120,13 @@ Produce a single structured report. Use this format for each PR:
 
 ### Lockfile sync
 ⚠️ **Lockfile not updated** — manifest changed but lockfile was not updated in this PR
-(or: ✅ Lockfile updated in PR / N/A — no manifest change)
+(or: ⚠️ Lockfile updated but does not resolve — <conflict> / ✅ Lockfile updated in PR / N/A — no manifest change)
 
 ### CI/CD Status
 <status of each check — pass/fail/running>
+
+### Local checks
+<each check run in the temp copy: command, exit code, result — or "Not needed: CI covered resolution and lint">
 
 ### What changed (old → new)
 - <key changes grouped: security fixes, bug fixes, features, breaking changes>
@@ -141,9 +172,10 @@ After all individual PR sections, add:
 - **Thoroughness over speed**: Use `model: "opus"` for subagents. Research deeply.
 - **Evidence first**: Always cite where information was found (changelog URL, package registry page, GitHub release, etc.)
 - **Ask when unsure**: If ambiguity exists (e.g., unclear if a breaking change affects this project), stop and ask rather than guessing silently.
-- **No merging**: Produce a report. The human decides what to merge.
+- **Report only**: no merging, closing, commenting, labeling, or `@dependabot` commands. Produce a report; the human decides what to merge.
 - **Mark confidence levels**: Every claim about compatibility or safety must be tagged Confirmed/Likely/Speculative.
 
 ## Additional Resources
 
 - **`references/research-guide.md`** — Where to find changelogs, security advisories, compatibility information, and effective search strategies for dependency research
+- **`references/grouped-prs.md`** — Package inventory, hold-back search, research coverage, and report format for grouped PRs

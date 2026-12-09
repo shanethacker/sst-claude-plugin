@@ -12,6 +12,7 @@
 
 ### Security advisories
 - **GitHub Advisory Database**: `gh api /advisories?ecosystem=<pip|npm|cargo>&package=<name>` or search via WebSearch
+- **Repository advisories**: `gh api repos/<owner>/<repo>/security-advisories` — some projects publish advisories only in their own repository, not the global database
 - **PyPI**: Security advisories sometimes appear on the package page
 - **npm audit**: For Node packages, advisories appear in the npm registry
 - **CVE databases**: Search `<package> CVE` via WebSearch for recent vulnerabilities
@@ -25,7 +26,7 @@
 - **Tox/nox configs**: Python packages often list tested version combinations in `tox.ini` or `noxfile.py`
 
 ### Cross-dependency relationships
-- **PyPI "Requires"**: Shows what a package depends on (visible on PyPI project page)
+- **PyPI "Requires"**: Shows what a package depends on (visible on PyPI project page); the exact constraints are in `info.requires_dist` at `https://pypi.org/pypi/<package>/<version>/json`
 - **npm "dependencies"**: Visible in `package.json` and on the npm registry page
 - Read the project's dependency manifest constraints carefully — look for version ranges, not just pins
 
@@ -45,5 +46,5 @@ Before beginning research, examine the repo to determine:
 - **Framework version** (e.g., Django 5.2, Next.js 15, Axum 0.7)
 - **Dependency ecosystems** — check `dependabot.yml` for configured directories and package ecosystems
 - **Pinning strategy** — exact pins (`==`, `=`), ranges (`>=x,<y`), or semver (`^`, `~`)
-- **Lockfile format** — identify which lockfile is in use and how it's regenerated (e.g., `uv lock`, `npm install`, `cargo update`)
-- **CI pipeline** — what checks run on PRs (tests, lint, type checking, build)
+- **Lockfile format** — identify which lockfile is in use and the exact command that regenerates it, read from the task runner, Makefile, or CI config (e.g., `uv lock`, `npm install`, `cargo update`)
+- **CI pipeline** — what checks run on PRs (tests, lint, type checking, build), the exact lint command, and where the linter's version is pinned

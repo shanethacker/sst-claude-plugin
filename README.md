@@ -8,7 +8,7 @@ Personal Claude Code toolkit providing generalized development workflow skills a
 
 | Skill | Invoke | Description |
 |---|---|---|
-| `sst:review-dependabot-prs` | `/sst:review-dependabot-prs` | Reviews open Dependabot PRs for compatibility, breaking changes, and CI status. Produces a structured recommendation report. |
+| `sst:review-dependabot-prs` | `/sst:review-dependabot-prs` | Reviews open Dependabot PRs, single or grouped, for compatibility, breaking changes, and CI status. Where CI gives no answer, resolves and lints the PR in a temporary clone. Produces a structured recommendation report. |
 | `sst:pr-check` | `/sst:pr-check` | Runs the project's quality gates (lint, format, type check, tests) locally before opening a PR. Detects tooling automatically. |
 | `sst:gen-test` | `/sst:gen-test` | Generates tests that match the project's established conventions. Reads existing tests before writing new ones. |
 | `sst:update-runbooks` | `/sst:update-runbooks` | Audits operational runbooks against the current codebase and updates anything that has drifted. |
