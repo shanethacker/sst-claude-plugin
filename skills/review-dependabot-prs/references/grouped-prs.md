@@ -20,7 +20,7 @@ When the temp-copy resolve fails, find the smallest set of updates to hold back:
 2. Repeat until every resolve exits 0. A resolver reports one conflict at a time, so expect several rounds.
 3. Re-add each held-back package on its own. It stays held back only if a resolve fails without it.
 
-Done when every resolve exits 0 with the hold-back set restored and every other update from the PR kept. Record each round's edit, command, and exit code, and the transitive versions that moved as a result.
+Done when every resolve exits 0 with the hold-back set restored and every other manifest change from the PR kept. Record each round's edit, command, and exit code, and the transitive versions that moved as a result.
 
 ## Research coverage
 
