@@ -49,7 +49,7 @@ Use this format for a grouped PR. Sections marked "as single-package format" tak
 ### Local checks
 - Temp copy: <path>, head <sha>
 - Resolve (one line per command): <command> → exit <code>; <each conflict, with the constraint that causes it>
-- Lint: <command>; <new version: error count by rule> vs <old version: error count> (or: Not needed — CI ran lint)
+- Lint (one line per command, lint and format-check): <command>; <new version: error or reformat count by rule> vs <old version: count> (or: Not needed — CI ran lint and format-check)
 
 ### Hold-back set
 | Package | PR version | Hold at | Conflict | Evidence |

@@ -61,7 +61,7 @@ For each PR, the subagent must gather and return ALL of the following:
 
 CI is the first source of evidence. Run a local check only where CI gives no answer:
 - **Resolve**: CI never completed dependency resolution, or the PR is grouped and resolution failed (the grouped-PR reference adds the hold-back search).
-- **Lint**: the PR bumps a linter or formatter that CI runs, and CI's lint step never ran.
+- **Lint**: the PR bumps a linter or formatter that CI runs, and CI's lint or format-check step never ran.
 
 If neither applies, skip this section and say so in the report. Otherwise:
 
@@ -80,7 +80,7 @@ If neither applies, skip this section and say so in the report. Otherwise:
    ```
    For other ecosystems, name the destination the same way (for example `npm install --prefix "$tmp/node-<tool>" <tool>@<version>`). If a tool cannot be installed under `$tmp`, record that check as skipped.
 3. **Resolve**: find the project's lock command (task runner, Makefile, CI config) and run it. Then compare it with CI's install step: if CI installs anything the lock command does not resolve (dependency groups, extras, other requirement files), resolve each of those too, using a resolve-only form of CI's install command with the same inputs and constraints (a dry run, or output written under `$tmp`). Record each command, its exit code, and each conflict it reports.
-4. **Lint**: run the project's lint command in check-only mode (drop autofix flags such as `--fix`), once with the PR's version of the tool and once with the base branch's version, on the same tree. Errors only the new version reports are caused by the bump.
+4. **Lint**: run the project's lint command and format-check command in check-only mode (drop autofix flags such as `--fix`; run the formatter in its check mode, such as `--check`), each once with the PR's version of the tool and once with the base branch's version, on the same tree. Errors or reformats only the new version reports are caused by the bump.
 5. Done when every check above has a recorded command and result, every tool you installed runs from a path under `$tmp`, and the user's checkout matches step 1. Report the temp directory path.
 
 **E. Dependency research** (use Context7 MCP and/or WebSearch for current info)
@@ -126,7 +126,7 @@ Produce a single structured report. Use this format for each single-package PR; 
 <status of each check — pass/fail/running>
 
 ### Local checks
-<each check run in the temp copy: command, exit code, result — or "Not needed: CI covered resolution and lint">
+<each check run in the temp copy: command, exit code, result — or "Not needed: CI covered resolution, lint and format-check">
 
 ### What changed (old → new)
 - <key changes grouped: security fixes, bug fixes, features, breaking changes>
