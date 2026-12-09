@@ -16,11 +16,11 @@ Separately, list every **range edit**: a manifest line where Dependabot changed 
 
 When the temp-copy resolve fails, find the smallest set of updates to hold back:
 
-1. Read the conflict. Hold back the package it names by restoring its manifest line to the base branch's version, then re-run the lock command. Hold-backs edit the manifest, the lock command's input; the resolver then picks compatible versions for transitive packages.
-2. Repeat until the lock command exits 0. A resolver reports one conflict at a time, so expect several rounds.
-3. Re-add each held-back package on its own. It stays held back only if the lock command fails without it.
+1. Read the conflict. Hold back the package it names by restoring its manifest line to the base branch's version, then re-run every resolve from section D step 3. Hold-backs edit the manifest, the resolver's input; the resolver then picks compatible versions for transitive packages.
+2. Repeat until every resolve exits 0. A resolver reports one conflict at a time, so expect several rounds.
+3. Re-add each held-back package on its own. It stays held back only if a resolve fails without it.
 
-Done when the lock command exits 0 with the hold-back set restored and every other update from the PR kept. Record each round's edit, command, and exit code, and the transitive versions that moved as a result.
+Done when every resolve exits 0 with the hold-back set restored and every other update from the PR kept. Record each round's edit, command, and exit code, and the transitive versions that moved as a result.
 
 ## Research coverage
 
@@ -48,13 +48,13 @@ Use this format for a grouped PR. Sections marked "as single-package format" tak
 
 ### Local checks
 - Temp copy: <path>, head <sha>
-- Resolve: <command> → exit <code>; <each conflict, with the constraint that causes it>
+- Resolve (one line per command): <command> → exit <code>; <each conflict, with the constraint that causes it>
 - Lint: <command>; <new version: error count by rule> vs <old version: error count> (or: Not needed — CI ran lint)
 
 ### Hold-back set
 | Package | PR version | Hold at | Conflict | Evidence |
 |---------|------------|---------|----------|----------|
-- Re-resolve with hold-backs: <command> → exit 0; transitive versions that moved: <list>
+- Re-resolve with hold-backs (one line per command): <command> → exit 0; transitive versions that moved: <list>
 - How to apply: <options, e.g. `@dependabot ignore <package> <minor|patch> version` comment, a dependabot.yml `ignore` entry, or a manual PR with the reduced set>
 (or: None — the full group resolves)
 
