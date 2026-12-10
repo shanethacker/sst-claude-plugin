@@ -8,14 +8,14 @@
 - **crates.io**: `https://crates.io/crates/<package>/versions` — Rust packages
 - **GitHub releases**: Most packages link from their registry page to GitHub; check the Releases page
 - **CHANGELOG.md**: Many repos keep a changelog in their root; check the repo directly
-- **Context7 MCP**: For major packages, use the Context7 MCP server to get authoritative, up-to-date documentation
+- **Documentation MCP server**: When the session has one connected (for example Context7), use it for authoritative, up-to-date documentation of major packages
 
 ### Security advisories
-- **GitHub Advisory Database**: `gh api /advisories?ecosystem=<pip|npm|cargo>&package=<name>` or search via WebSearch
+- **GitHub Advisory Database**: `gh api /advisories?ecosystem=<pip|npm|cargo>&package=<name>` or search the web
 - **Repository advisories**: `gh api repos/<owner>/<repo>/security-advisories` — some projects publish advisories only in their own repository, not the global database
 - **PyPI**: Security advisories sometimes appear on the package page
 - **npm audit**: For Node packages, advisories appear in the npm registry
-- **CVE databases**: Search `<package> CVE` via WebSearch for recent vulnerabilities
+- **CVE databases**: Search the web for `<package> CVE` to find recent vulnerabilities
 - **Dependabot PR body**: Often includes advisory links when the update is security-motivated
 
 ### Compatibility information
@@ -32,7 +32,7 @@
 
 ## Search strategies
 
-When using WebSearch for a package update:
+When searching the web for a package update:
 1. `"<package> <new_version> changelog"` — direct hit on release notes
 2. `"<package> <new_version> breaking changes"` — surface known issues
 3. `"<package> <new_version> <framework> <version>"` — compatibility reports (e.g., Django 5.2, React 19)

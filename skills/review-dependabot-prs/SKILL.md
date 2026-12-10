@@ -36,7 +36,7 @@ A PR is **grouped** when it updates more than one package. Dependabot titles the
 
 ### Phase 2 — Parallel research (use subagents)
 
-Launch one **Agent subagent per PR** (all in parallel). Each subagent receives the full context below and investigates a single PR. For a grouped PR, also pass the absolute path of `references/grouped-prs.md` and tell the subagent to follow it alongside these instructions.
+Launch one subagent per PR, using the session's subagent tool (all in parallel). Each subagent receives the full context below and investigates a single PR. For a grouped PR, also pass the absolute path of `references/grouped-prs.md` and tell the subagent to follow it alongside these instructions.
 
 #### Per-PR subagent instructions
 
@@ -66,24 +66,26 @@ CI is the first source of evidence. Run a local check only where CI gives no ans
 If neither applies, skip this section and say so in the report. Otherwise:
 
 1. Record the user's checkout state: `git status --short` and `git branch --show-current`.
-2. Clone the PR head into a temp directory:
+2. Clone the PR head into a fresh temp directory, outside any checkout. Use the temp directory the session names; when it names none, use the operating system's temp directory. Record its path (called `$tmp` below) and write that path literally in every later command, because a variable set in one command may not carry over to the next. Example in bash:
    ```bash
    tmp="$(mktemp -d "${TMPDIR:-/tmp}/review-dependabot.XXXXXX")"
    gh repo clone <owner>/<repo> "$tmp/repo" -- --depth 1 --branch <headRefName>
    git -C "$tmp/repo" rev-parse HEAD   # must equal the PR's headRefOid
    ```
-   Every command from here runs with `$tmp/repo` as its working directory. Install each missing tool with a command that names its destination under `$tmp`, and run it by its full path there:
+   The examples in this step are bash. Write the commands for the shell the session provides, which may differ in how it creates a temp directory, sets a variable, or runs a program given as a quoted path (PowerShell needs the call operator `&`). Run the clone from the temp directory, because the clone is what creates `repo`.
+   Every command after the clone runs with `$tmp/repo` as its working directory. Install each missing tool with a command that names its destination under `$tmp`, and run it by its full path there. Example in bash for a Python tool:
    ```bash
    python3 -m venv "$tmp/venv-<tool>-<version>"
-   "$tmp/venv-<tool>-<version>/bin/python" -m pip install "<tool>==<version>"
+   "$tmp/venv-<tool>-<version>/bin/python" -m pip install --no-cache-dir "<tool>==<version>"
    "$tmp/venv-<tool>-<version>/bin/<tool>" --version
    ```
+   Two details differ by platform: the Python launcher is `python3` or `python`, whichever the session provides, and a virtual environment keeps its executables in `bin/` on Unix and in `Scripts\` on Windows.
    For other ecosystems, name the destination the same way (for example `npm install --prefix "$tmp/node-<tool>" <tool>@<version>`). If a tool cannot be installed under `$tmp`, record that check as skipped.
 3. **Resolve**: find the project's lock command (task runner, Makefile, CI config) and run it. Then compare it with CI's install step: if CI installs anything the lock command does not resolve (dependency groups, extras, other requirement files), resolve each of those too, using a resolve-only form of CI's install command with the same inputs and constraints (a dry run, or output written under `$tmp`). Record each command, its exit code, and each conflict it reports.
 4. **Lint**: run the project's lint command and format-check command in check-only mode (drop autofix flags such as `--fix`; run the formatter in its check mode, such as `--check`), each once with the PR's version of the tool and once with the base branch's version, on the same tree. Errors or reformats only the new version reports are caused by the bump.
 5. Done when every check above has a recorded command and result, every tool you installed runs from a path under `$tmp`, and the user's checkout matches step 1. Report the temp directory path.
 
-**E. Dependency research** (use Context7 MCP and/or WebSearch for current info)
+**E. Dependency research** (use the session's web search and web fetch tools for current info, and a documentation MCP server such as Context7 when one is connected)
 - Search for the package's changelog / release notes between old and new version
 - Identify: bug fixes, new features, deprecations, **breaking changes**
 - Check for CVEs or security advisories fixed in this range
@@ -169,7 +171,7 @@ After all individual PR sections, add:
 
 ## Important rules
 
-- **Thoroughness over speed**: Use `model: "opus"` for subagents. Research deeply.
+- **Thoroughness over speed**: Research deeply. When the session lets a model be chosen for subagents, give them its strongest reasoning model; otherwise use the session's default.
 - **Evidence first**: Always cite where information was found (changelog URL, package registry page, GitHub release, etc.)
 - **Ask when unsure**: If ambiguity exists (e.g., unclear if a breaking change affects this project), stop and ask rather than guessing silently.
 - **Report only**: no merging, closing, commenting, labeling, or `@dependabot` commands. Produce a report; the human decides what to merge.
