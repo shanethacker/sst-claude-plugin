@@ -37,9 +37,9 @@ Read `CLAUDE.md` and the task runner config to identify the exact commands used 
 Detect the default branch, then diff against it:
 
 ```bash
-# Detect default branch
-git remote show origin | grep 'HEAD branch' | awk '{print $NF}'
-# Fall back to: git symbolic-ref refs/remotes/origin/HEAD | sed 's@^refs/remotes/origin/@@'
+# Detect default branch (prints the branch name on its own)
+gh repo view --json defaultBranchRef --jq .defaultBranchRef.name
+# Fall back to: git symbolic-ref refs/remotes/origin/HEAD   (prints refs/remotes/origin/<branch>)
 ```
 
 ```bash
