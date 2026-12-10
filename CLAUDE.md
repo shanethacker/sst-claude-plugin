@@ -29,6 +29,12 @@ workflows (`review-dependabot-prs`, `pr-check`, `update-runbooks`, `make-present
 this flag; `gen-test`, `explain-code`, and `explain-pr` do not because they write output
 directly.
 
+**Runtime-neutral, not harness-specific.** Skills in this plugin name tools by role (the
+session's subagent tool, web search) rather than by one harness's tool or model names.
+Commands are written for the shell the session provides. Where a command depends on the
+operating system or shell, a skill states the intent and the platform differences and
+gives one example, so that it runs on any agent runtime.
+
 ## Adding New Components
 
 Follow the conventions in the parent directory's `CLAUDE.md` (`../CLAUDE.md`).
